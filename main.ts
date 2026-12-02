@@ -90,8 +90,14 @@ function main(): void {
     throw new Error('game/index.html is over the 1 MiB cap');
   }
   checkScreenshots(shotsDir);
-  rmSync(OUT, { recursive: true, force: true });
+  // Clear only the entries inside OUT, never OUT itself: in the grader
+  // /output is a root-owned mount point the program (uid 65534) cannot
+  // remove, rename or chmod, so rmSync(OUT) fails with EPERM. It starts
+  // empty, so clearing means removing the entries inside it.
   mkdirSync(OUT, { recursive: true });
+  for (const entry of readdirSync(OUT)) {
+    rmSync(join(OUT, entry), { recursive: true, force: true });
+  }
   cpSync(gameDir, join(OUT, 'game'), { recursive: true });
   cpSync(shotsDir, join(OUT, 'screenshots'), { recursive: true });
   const dossier = buildDossier(OUT, {
