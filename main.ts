@@ -3,6 +3,7 @@
 // with the kit's vendored buildDossier. Node 22, standard library only.
 // Run: mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 import {
+  chmodSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -108,6 +109,10 @@ function main(): void {
   });
   const dossierPath = join(OUT, 'dossier.json');
   writeFileSync(dossierPath, dossier);
+  // The grader reads /output as another user, so every file left there
+  // must be world-readable (0644). writeFileSync's mode follows the
+  // process umask, which may yield 0660 here, so set it explicitly.
+  chmodSync(dossierPath, 0o644);
   // Read the dossier back and confirm it parses as the schema we wrote.
   const roundTrip = JSON.parse(readFileSync(dossierPath, 'utf8')) as {
     schema?: string;
